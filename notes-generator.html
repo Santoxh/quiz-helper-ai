@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>📝 Kahoot RAG Notes Generator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: #0a0e1a; color: #e2e8f0;
+      min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 32px 16px;
+    }
+    .container { width: 100%; max-width: 900px; }
+
+    h1 {
+      font-size: 28px; font-weight: 900; text-align: center; margin-bottom: 4px;
+      background: linear-gradient(135deg, #38bdf8, #8b5cf6, #f472b6);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .subtitle { text-align: center; color: #64748b; font-size: 13px; margin-bottom: 28px; font-weight: 600; }
+
+    .card {
+      background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(71, 85, 105, 0.3);
+      border-radius: 16px; padding: 24px; margin-bottom: 20px;
+      backdrop-filter: blur(12px);
+    }
+    .card-title {
+      font-size: 13px; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 1.2px; margin-bottom: 14px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .card-title .dot { width: 8px; height: 8px; border-radius: 50%; }
+    .dot-blue { background: #38bdf8; }
+    .dot-green { background: #10b981; }
+    .dot-purple { background: #8b5cf6; }
+    .dot-amber { background: #f59e0b; }
+
+    label { font-size: 12px; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 5px; margin-top: 12px; }
+    label:first-of-type { margin-top: 0; }
+
+    input, textarea, select {
+      width: 100%; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(71, 85, 105, 0.4);
+      color: #f1f5f9; padding: 10px 14px; border-radius: 10px;
+      font-size: 13px; font-family: inherit;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input:focus, textarea:focus, select:focus {
+      outline: none; border-color: rgba(56, 189, 248, 0.5);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.08);
+    }
+    textarea { resize: vertical; line-height: 1.55; }
+    input::placeholder, textarea::placeholder { color: #475569; }
+    select { cursor: pointer; }
+    select option { background: #0f172a; color: #f1f5f9; }
+
+    .row { display: flex; gap: 12px; }
+    .row > * { flex: 1; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 12px 24px; border: none; border-radius: 12px;
+      font-size: 14px; font-weight: 800; cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.2s;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      width: 100%; margin-top: 18px;
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      color: #fff; font-size: 15px;
+      box-shadow: 0 4px 20px rgba(56, 189, 248, 0.2);
+    }
+    .btn-primary:hover { box-shadow: 0 6px 28px rgba(56, 189, 248, 0.35); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .btn-copy {
+      background: rgba(16, 185, 129, 0.15); color: #10b981;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      padding: 8px 18px; font-size: 12px;
+    }
+    .btn-copy:hover { background: rgba(16, 185, 129, 0.25); }
+
+    .btn-download {
+      background: rgba(139, 92, 246, 0.15); color: #8b5cf6;
+      border: 1px solid rgba(139, 92, 246, 0.3);
+      padding: 8px 18px; font-size: 12px;
+    }
+    .btn-download:hover { background: rgba(139, 92, 246, 0.25); }
+
+    #progress {
+      margin-top: 14px; padding: 12px 16px;
+      background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.2);
+      border-radius: 10px; font-size: 12px; font-weight: 700;
+      color: #38bdf8; display: none;
+    }
+    #progress.error { background: rgba(239, 68, 68, 0.08); border-color: rgba(239, 68, 68, 0.2); color: #ef4444; }
+    #progress.success { background: rgba(16, 185, 129, 0.08); border-color: rgba(16, 185, 129, 0.2); color: #10b981; }
+
+    .output-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .output-actions { display: flex; gap: 8px; }
+
+    #outputArea {
+      width: 100%; min-height: 300px; max-height: 600px;
+      font-size: 12px; line-height: 1.6;
+      background: rgba(10, 14, 26, 0.9); border-color: rgba(16, 185, 129, 0.3);
+    }
+
+    .stats { display: flex; gap: 16px; margin-top: 10px; flex-wrap: wrap; }
+    .stat {
+      padding: 6px 14px; border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 11px; font-weight: 700; color: #94a3b8;
+    }
+    .stat strong { color: #e2e8f0; }
+
+    .tips {
+      margin-top: 16px; padding: 14px 18px;
+      background: rgba(139, 92, 246, 0.06); border: 1px solid rgba(139, 92, 246, 0.15);
+      border-radius: 10px; font-size: 11px; line-height: 1.6; color: #a78bfa;
+    }
+    .tips strong { color: #c4b5fd; }
+    .tips ul { padding-left: 18px; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📝 Kahoot RAG Notes Generator</h1>
+    <p class="subtitle">Paste a transcript → Get RAG-optimized study notes → Copy into Kahoot Elite AI</p>
+
+    <!-- API Config -->
+    <div class="card">
+      <div class="card-title"><span class="dot dot-blue"></span> API Configuration</div>
+      <div class="row">
+        <div>
+          <label>API Provider</label>
+          <select id="provider">
+            <option value="groq">Groq (Fast, Free)</option>
+            <option value="openrouter">OpenRouter</option>
+          </select>
+        </div>
+        <div>
+          <label>API Key</label>
+          <input type="password" id="apiKey" placeholder="gsk_... or sk-or-..." autocomplete="off">
+        </div>
+      </div>
+      <div class="row" style="margin-top: 8px;">
+        <div>
+          <label>Model</label>
+          <select id="model">
+            <option value="llama-3.3-70b-versatile">Llama 3.3 70B (Groq)</option>
+            <option value="openai/gpt-oss-120b">GPT-OSS 120B (Groq)</option>
+            <option value="openai/gpt-oss-20b">GPT-OSS 20B (Groq)</option>
+            <option value="google/gemma-4-31b-it:free">Gemma 4 31B (OR Free)</option>
+            <option value="nvidia/nemotron-3.5-lightning:free">Nemotron 3.5 Lightning (OR Free)</option>
+          </select>
+        </div>
+        <div>
+          <label>Notes Style</label>
+          <select id="style">
+            <option value="hybrid">Hybrid (Q&A + Facts + Definitions)</option>
+            <option value="qa">Q&A Pairs Only</option>
+            <option value="facts">Bullet Point Facts</option>
+            <option value="dense">Ultra-Dense (Max Info per Line)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Transcript Input -->
+    <div class="card">
+      <div class="card-title"><span class="dot dot-amber"></span> Transcript Input</div>
+      <label>Paste your transcript, lecture notes, or any study material</label>
+      <textarea id="transcript" rows="12" placeholder="Paste the full transcript here...
+
+Examples of what works great:
+• YouTube video transcripts (auto-generated or manual)
+• Lecture recordings transcribed via Whisper/Otter.ai
+• Textbook chapters copied as text
+• Wikipedia articles
+• Any raw study material
+
+The AI will extract every testable fact and format it for maximum RAG retrieval accuracy."></textarea>
+      <label style="margin-top: 8px;">Topic Context <span style="color: #475569;">(optional — helps the AI focus)</span></label>
+      <input type="text" id="topic" placeholder="e.g., Huberman Lab Podcast - Robert Greene on Purpose & Power">
+    </div>
+
+    <button class="btn btn-primary" id="generate" onclick="generateNotes()">⚡ Generate RAG-Optimized Notes</button>
+    <div id="progress"></div>
+
+    <!-- Output -->
+    <div class="card" id="outputCard" style="display: none; margin-top: 20px;">
+      <div class="output-header">
+        <div class="card-title" style="margin-bottom: 0;"><span class="dot dot-green"></span> Generated Notes</div>
+        <div class="output-actions">
+          <button class="btn btn-copy" onclick="copyNotes()">📋 Copy</button>
+          <button class="btn btn-download" onclick="downloadNotes()">💾 Download .txt</button>
+        </div>
+      </div>
+      <textarea id="outputArea" readonly></textarea>
+      <div class="stats" id="stats"></div>
+    </div>
+
+    <!-- Tips -->
+    <div class="tips">
+      <strong>💡 How to use these notes in Kahoot Elite AI:</strong>
+      <ul>
+        <li>Click <strong>Copy</strong> → Open Kahoot Elite AI popup → Paste into <strong>Study Notes</strong></li>
+        <li>Click <strong>Build Study Index</strong> to embed the notes for semantic search</li>
+        <li>The notes are formatted to maximize cosine similarity matching during live quizzes</li>
+        <li>Each fact is self-contained so the chunker never splits important info across chunks</li>
+        <li>For best results, generate notes from the EXACT source your quiz is based on</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    // Persist API key
+    const savedKey = localStorage.getItem('ng_apiKey');
+    const savedProvider = localStorage.getItem('ng_provider');
+    if (savedKey) document.getElementById('apiKey').value = savedKey;
+    if (savedProvider) document.getElementById('provider').value = savedProvider;
+
+    function showProgress(msg, type = '') {
+      const el = document.getElementById('progress');
+      el.textContent = msg;
+      el.className = type;
+      el.style.display = 'block';
+    }
+
+    function getSystemPrompt(style, topic) {
+      const topicCtx = topic ? `\nThe source material is about: "${topic}".` : '';
+
+      const baseRules = `You are a study notes extraction AI. Your job is to extract EVERY testable fact from the transcript and format it for use in a vector-embedding-based retrieval system (RAG).
+
+CRITICAL RULES FOR RAG-OPTIMIZED NOTES:
+1. Each line/entry must be SELF-CONTAINED — it should make sense without reading other lines
+2. Include the SUBJECT in every line (don't use pronouns like "he" or "it" — always name the person/thing)
+3. Include SPECIFIC details: names, numbers, dates, percentages, technical terms
+4. Remove all filler words, timestamps, "um", "uh", sponsor mentions, ad reads
+5. Never write "the speaker said" or "according to the video" — write the FACT directly
+6. For definitions, use the format: Term = Definition
+7. For relationships, use: X → Y (e.g., "Dopamine → controls motivation and reward")
+8. Every line should be a potential quiz answer
+9. Group related facts under clear section headers using ALL CAPS
+10. Do NOT include sponsor/ad content (Eight Sleep, AG1, Athletic Greens, etc.)${topicCtx}`;
+
+      const styles = {
+        hybrid: `${baseRules}
+
+OUTPUT FORMAT — Use ALL three formats mixed together:
+
+SECTION HEADER IN ALL CAPS
+• Bullet point fact (complete, self-contained)
+• Another fact with specific names and numbers
+Term = Clear definition of the term
+Concept → Result or relationship
+Q: Likely quiz question based on the material?
+A: Precise, short answer
+
+Generate as many entries as possible. Cover EVERY fact, example, study, person, date, and concept mentioned.`,
+
+        qa: `${baseRules}
+
+OUTPUT FORMAT — Q&A pairs ONLY:
+
+SECTION HEADER
+Q: Question that could appear on a quiz
+A: Precise answer (keep under 15 words)
+
+Rules:
+- Generate 3-5 Q&A pairs per major topic/concept
+- Questions should test recall of specific facts
+- Answers must be brief and exact (Kahoot answers are short)
+- Include "What", "Who", "When", "How many", "Which", "True or False" variety`,
+
+        facts: `${baseRules}
+
+OUTPUT FORMAT — Bullet points ONLY:
+
+SECTION HEADER
+• Fact 1 (self-contained, specific, includes names and numbers)
+• Fact 2
+• Key term = definition
+• Relationship: X → Y`,
+
+        dense: `${baseRules}
+
+OUTPUT FORMAT — Ultra-dense, one fact per line, no headers:
+Write EVERY fact on its own line. Each line must contain: subject + verb + specific detail.
+Format: "Subject — fact/definition/number"
+No bullet points, no headers, just raw dense facts. Maximum information density.
+Example:
+Robert Greene — born 1959 in Los Angeles
+The 48 Laws of Power — published 1998, sold 1.2M+ copies
+Mastery concept — requires approximately 10,000 hours of deliberate practice
+Purpose (Life's Task) — deep internal direction that removes confusion and distraction`
+      };
+
+      return styles[style] || styles.hybrid;
+    }
+
+    async function callAPI(provider, apiKey, model, systemPrompt, transcript) {
+      const isOR = provider === 'openrouter';
+      const url = isOR
+        ? 'https://openrouter.ai/api/v1/chat/completions'
+        : 'https://api.groq.com/openai/v1/chat/completions';
+
+      const headers = {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`
+      };
+      if (isOR) {
+        headers['HTTP-Referer'] = 'https://kahoot-notes-generator.local';
+        headers['X-Title'] = 'Kahoot Notes Generator';
+      }
+
+      // Chunk transcript if very long (>12k chars) to avoid token limits
+      const maxChunk = 12000;
+      const chunks = [];
+      if (transcript.length <= maxChunk) {
+        chunks.push(transcript);
+      } else {
+        for (let i = 0; i < transcript.length; i += maxChunk - 200) {
+          chunks.push(transcript.slice(i, i + maxChunk));
+        }
+      }
+
+      let allNotes = '';
+      for (let i = 0; i < chunks.length; i++) {
+        if (chunks.length > 1) {
+          showProgress(`Processing chunk ${i + 1}/${chunks.length}...`);
+        }
+
+        const userMsg = chunks.length > 1
+          ? `PART ${i + 1}/${chunks.length} of the transcript:\n\n${chunks[i]}`
+          : `TRANSCRIPT:\n\n${chunks[i]}`;
+
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 60000);
+
+        const res = await fetch(url, {
+          method: 'POST',
+          signal: ctrl.signal,
+          headers,
+          body: JSON.stringify({
+            model,
+            messages: [
+              { role: 'system', content: systemPrompt },
+              { role: 'user', content: userMsg }
+            ],
+            temperature: 0.1,
+            max_tokens: 4000
+          })
+        });
+        clearTimeout(tid);
+
+        if (!res.ok) {
+          const errText = await res.text().catch(() => '');
+          throw new Error(`API Error ${res.status}: ${errText.slice(0, 200)}`);
+        }
+
+        const json = await res.json();
+        const text = json.choices?.[0]?.message?.content?.trim();
+        if (!text) throw new Error('Empty response from API');
+
+        allNotes += (allNotes ? '\n\n' : '') + text;
+      }
+
+      return allNotes;
+    }
+
+    async function generateNotes() {
+      const apiKey = document.getElementById('apiKey').value.trim();
+      const provider = document.getElementById('provider').value;
+      const model = document.getElementById('model').value;
+      const style = document.getElementById('style').value;
+      const topic = document.getElementById('topic').value.trim();
+      const transcript = document.getElementById('transcript').value.trim();
+
+      if (!apiKey) { showProgress('⚠️ Enter an API key first', 'error'); return; }
+      if (!transcript) { showProgress('⚠️ Paste a transcript first', 'error'); return; }
+      if (transcript.length < 50) { showProgress('⚠️ Transcript too short — paste more content', 'error'); return; }
+
+      // Save key for next time
+      localStorage.setItem('ng_apiKey', apiKey);
+      localStorage.setItem('ng_provider', provider);
+
+      const btn = document.getElementById('generate');
+      btn.disabled = true;
+      showProgress('⚡ Generating RAG-optimized notes...');
+
+      try {
+        const systemPrompt = getSystemPrompt(style, topic);
+        const notes = await callAPI(provider, apiKey, model, systemPrompt, transcript);
+
+        // Clean up the output
+        const cleaned = notes
+          .replace(/^(Here are|Below are|I've extracted|The following).+\n*/gm, '')
+          .replace(/\n{3,}/g, '\n\n')
+          .trim();
+
+        document.getElementById('outputArea').value = cleaned;
+        document.getElementById('outputCard').style.display = 'block';
+
+        // Stats
+        const lines = cleaned.split('\n').filter(l => l.trim().length > 0);
+        const qaCount = (cleaned.match(/^Q:/gm) || []).length;
+        const factCount = (cleaned.match(/^[•\-\*]/gm) || []).length;
+        const defCount = (cleaned.match(/\s[=→]\s/g) || []).length;
+
+        document.getElementById('stats').innerHTML = `
+          <div class="stat">Lines: <strong>${lines.length}</strong></div>
+          <div class="stat">Q&A pairs: <strong>${qaCount}</strong></div>
+          <div class="stat">Facts: <strong>${factCount}</strong></div>
+          <div class="stat">Definitions: <strong>${defCount}</strong></div>
+          <div class="stat">Characters: <strong>${cleaned.length.toLocaleString()}</strong></div>
+        `;
+
+        showProgress(`✅ Generated ${lines.length} lines of study notes!`, 'success');
+      } catch (e) {
+        showProgress(`❌ ${e.message}`, 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function copyNotes() {
+      const text = document.getElementById('outputArea').value;
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = event.target;
+        btn.textContent = '✅ Copied!';
+        setTimeout(() => btn.textContent = '📋 Copy', 2000);
+      });
+    }
+
+    function downloadNotes() {
+      const text = document.getElementById('outputArea').value;
+      const topic = document.getElementById('topic').value.trim() || 'study-notes';
+      const filename = topic.replace(/[^a-z0-9]+/gi, '-').toLowerCase() + '-rag-notes.txt';
+      const blob = new Blob([text], { type: 'text/plain' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+  </script>
+</body>
+</html>

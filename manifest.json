@@ -1,0 +1,41 @@
+{
+  "manifest_version": 3,
+  "name": "Kahoot Elite AI",
+  "version": "10.1.0",
+  "description": "AI study helper: OpenRouter + Groq answers with hybrid notes retrieval and evidence.",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "tabs",
+    "debugger",
+    "scripting"
+  ],
+  "host_permissions": [
+    "*://*.kahoot.it/*",
+    "https://api.groq.com/*",
+    "https://openrouter.ai/*",
+    "https://router.huggingface.co/*",
+    "https://api-inference.huggingface.co/*"
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://kahoot.it/*", "*://play.kahoot.it/*", "*://*.kahoot.it/*"],
+      "js": ["content.js"],
+      "css": ["overlay.css"],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["injected.js"],
+      "matches": ["*://kahoot.it/*", "*://play.kahoot.it/*", "*://*.kahoot.it/*"]
+    }
+  ]
+}
