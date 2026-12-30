@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>📝 Kahoot RAG Notes Generator</title>
+  <title>📝 Quiz Helper Notes Generator</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -129,8 +129,8 @@
 </head>
 <body>
   <div class="container">
-    <h1>📝 Kahoot RAG Notes Generator</h1>
-    <p class="subtitle">Paste a transcript → Get RAG-optimized study notes → Copy into Kahoot Elite AI</p>
+    <h1>📝 Quiz Helper Notes Generator</h1>
+    <p class="subtitle">Paste a transcript → Get RAG-optimized study notes → Copy into Quiz Helper AI</p>
 
     <!-- API Config -->
     <div class="card">
@@ -207,9 +207,9 @@ The AI will extract every testable fact and format it for maximum RAG retrieval 
 
     <!-- Tips -->
     <div class="tips">
-      <strong>💡 How to use these notes in Kahoot Elite AI:</strong>
+      <strong>💡 How to use these notes in Quiz Helper AI:</strong>
       <ul>
-        <li>Click <strong>Copy</strong> → Open Kahoot Elite AI popup → Paste into <strong>Study Notes</strong></li>
+        <li>Click <strong>Copy</strong> → Open Quiz Helper AI popup → Paste into <strong>Study Notes</strong></li>
         <li>Click <strong>Build Study Index</strong> to embed the notes for semantic search</li>
         <li>The notes are formatted to maximize cosine similarity matching during live quizzes</li>
         <li>Each fact is self-contained so the chunker never splits important info across chunks</li>
@@ -316,7 +316,7 @@ Purpose (Life's Task) — deep internal direction that removes confusion and dis
       };
       if (isOR) {
         headers['HTTP-Referer'] = 'https://kahoot-notes-generator.local';
-        headers['X-Title'] = 'Kahoot Notes Generator';
+        headers['X-Title'] = 'Quiz Helper Notes Generator';
       }
 
       // Chunk transcript if very long (>12k chars) to avoid token limits

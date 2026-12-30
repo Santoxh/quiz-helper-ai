@@ -711,7 +711,7 @@ async function callOpenRouter(key, model, system, user, maxTokens) {
         Authorization: `Bearer ${key}`,
         'Content-Type': 'application/json',
         'HTTP-Referer': 'https://kahoot.it',
-        'X-Title': 'Kahoot Elite AI'
+        'X-Title': 'Quiz Helper AI'
       },
       body: JSON.stringify({
         model: model || OPENROUTER_MODEL_DEFAULT,
