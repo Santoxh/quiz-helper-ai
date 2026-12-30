@@ -1,4 +1,4 @@
-# Kahoot Elite AI
+# Quiz Helper AI
 
 A Chrome extension that reads the current Kahoot question, looks it up in your own study notes, and shows a suggested answer with the notes it came from.
 
